@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from unittest import mock
 import uuid
 import pytest
@@ -6,8 +7,11 @@ import tempfile
 
 import yaml
 
+from buildrunner.config import BuildRunnerConfig
 from buildrunner.config.models import DEFAULT_TO_LEGACY_BUILDER
+from buildrunner.config.models_step import StepBuild
 from buildrunner.docker.image_info import BuiltImageInfo, BuiltTaggedImage
+from buildrunner.steprunner.tasks.build import BuildBuildStepRunnerTask
 from tests import test_runner
 
 
@@ -54,6 +58,31 @@ def fixture_set_env():
     # Cleanup
     del os.environ["IS_BR_TEST"]
     del os.environ["BUILDRUNNER_IS_TEST"]
+
+
+def test_legacy_builder_uses_configured_temp_dir(monkeypatch, tmp_path):
+    config = mock.Mock()
+    config.global_config.temp_dir = str(tmp_path)
+    config.global_config.docker_registry = "registry.example"
+    config.run_config.use_legacy_builder = True
+    config.to_abs_path.side_effect = str
+    monkeypatch.setattr(BuildRunnerConfig, "get_instance", lambda: config)
+
+    docker = mock.Mock()
+    docker.build.return_value = [b'{"stream": "Successfully built abc123"}']
+    new_client = mock.Mock(return_value=docker)
+    monkeypatch.setattr("buildrunner.docker.new_client", new_client)
+    monkeypatch.setattr("buildrunner.docker.builder.new_client", new_client)
+
+    artifact = tmp_path / "artifact.txt"
+    artifact.write_text("build input")
+    step = StepBuild(
+        dockerfile="FROM scratch", inject={str(artifact): "artifacts/"}, pull=False
+    )
+    BuildBuildStepRunnerTask(mock.Mock(), step).run({})
+
+    with docker.build.call_args.kwargs["fileobj"] as build_context:
+        assert Path(build_context.name).parent == tmp_path
 
 
 @pytest.mark.parametrize(
