@@ -275,6 +275,7 @@ class BuildBuildStepRunnerTask(BuildStepRunnerTask):  # pylint: disable=too-many
                     inject=self.to_inject,
                     dockerfile=self.dockerfile,
                     docker_registry=docker_registry,
+                    temp_dir=buildrunner_config.global_config.temp_dir,
                     console=self.step_runner.log,
                     nocache=self.nocache,
                     cache_from=self.cache_from,
