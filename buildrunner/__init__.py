@@ -284,6 +284,7 @@ class BuildRunner:
                 source_archive_path: "source.tar",
                 SOURCE_DOCKERFILE: "Dockerfile",
             }
+            build_dir_stat = os.stat(self.build_dir)
             image = buildrunner.docker.builder.build_image(
                 temp_dir=self.buildrunner_config.global_config.temp_dir,
                 inject=inject,
@@ -291,6 +292,10 @@ class BuildRunner:
                 docker_registry=self.buildrunner_config.global_config.docker_registry,
                 nocache=True,
                 pull=False,
+                buildargs={
+                    "SOURCE_UID": build_dir_stat.st_uid,
+                    "SOURCE_GID": build_dir_stat.st_gid,
+                },
             )
             self._source_image = image
 

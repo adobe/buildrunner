@@ -1,6 +1,10 @@
 ARG DOCKER_REGISTRY
 FROM $DOCKER_REGISTRY/busybox:latest
 ADD source.tar /source/
+# Docker 29.7+ no longer applies the archive's root entry to /source, leaving it root-owned
+ARG SOURCE_UID=0
+ARG SOURCE_GID=0
+RUN chown "$SOURCE_UID:$SOURCE_GID" /source
 VOLUME /source
 
 # Adding unique layers to avoid image conflicts with parallel buildrunner executions
